@@ -51,8 +51,14 @@ runs:
         else
           PHPLINT_ARGS='--extensions=php,module,inc,install,test,theme'
         fi
-        if [ -d ./web/modules/custom ]; then ./vendor/bin/phplint $PHPLINT_ARGS --no-cache --no-progress ./web/modules/custom/; fi
-        if [ -d ./web/themes/custom ]; then ./vendor/bin/phplint $PHPLINT_ARGS --no-cache --no-progress ./web/themes/custom/; fi
+        # PHPLint 9+ exits with 1 when a directory has no files to lint, for example a theme
+        # with only Twig templates, so only lint directories that contain PHP files.
+        has_php() {
+          [ -d "$1" ] && [ -n "$(find "$1" -type f \( -name '*.php' -o -name '*.module' -o -name '*.inc' \
+            -o -name '*.install' -o -name '*.test' -o -name '*.theme' \) -not -path '*/node_modules/*' -print -quit)" ]
+        }
+        if has_php ./web/modules/custom; then ./vendor/bin/phplint $PHPLINT_ARGS --no-cache --no-progress ./web/modules/custom/; fi
+        if has_php ./web/themes/custom; then ./vendor/bin/phplint $PHPLINT_ARGS --no-cache --no-progress ./web/themes/custom/; fi
       shell: bash
 
     - name: 'PHPMD'
